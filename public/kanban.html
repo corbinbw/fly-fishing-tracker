@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fly Fishing Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f7f8fc 0%, #e8f5e8 100%);
+            min-height: 100vh;
+            padding: 24px;
+            color: #2d4a3e;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            color: #2d4a3e;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: #5a6c57;
+            font-weight: 400;
+        }
+
+        .controls {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-bottom: 32px;
+            box-shadow: 0 2px 8px rgba(45, 74, 62, 0.08);
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            margin-bottom: 32px;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid #e8f0e8;
+            border-radius: 8px;
+            font-size: 1rem;
+            margin-bottom: 16px;
+            transition: border-color 0.2s;
+        }
+
+        .api-key-input:focus {
+            outline: none;
+            border-color: #4a7c59;
+        }
+
+        .controls-buttons {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #4a7c59;
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+
+        .btn:hover {
+            background: #3d6b4a;
+            transform: translateY(-1px);
+        }
+
+        .btn.new-ticket {
+            background: #6b8e23;
+        }
+
+        .btn.new-ticket:hover {
+            background: #5a7a1e;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .column {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 12px rgba(45, 74, 62, 0.08);
+            min-height: 400px;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f7f0;
+        }
+
+        .column-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2d4a3e;
+        }
+
+        .column-count {
+            background: #e8f0e8;
+            color: #2d4a3e;
+            padding: 6px 12px;
+            border-radius: 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        .add-btn {
+            background: #6b8e23;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .add-btn:hover {
+            background: #5a7a1e;
+        }
+
+        .add-btn.delete-btn {
+            background: #c44536;
+        }
+
+        .add-btn.delete-btn:hover {
+            background: #a63529;
+        }
+
+        .drop-zone {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 100px;
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            padding: 4px;
+        }
+
+        .drop-zone.drag-over {
+            background: #f0f7f0;
+            border: 2px dashed #4a7c59;
+        }
+
+        .ticket {
+            background: white;
+            border: 1px solid #e8f0e8;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 4px rgba(45, 74, 62, 0.06);
+            position: relative;
+        }
+
+        .ticket:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(45, 74, 62, 0.12);
+            border-color: #4a7c59;
+        }
+
+        .ticket.dragging {
+            opacity: 0.7;
+            transform: rotate(2deg) scale(0.98);
+        }
+
+        .ticket-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #2d4a3e;
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .ticket-description {
+            font-size: 0.95rem;
+            color: #5a6c57;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .ticket-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .tag.type-customer { 
+            background: #fdf2e6; 
+            color: #8b5a2b; 
+            border: 1px solid #e6c8a0;
+        }
+        .tag.type-product { 
+            background: #f0f7f0; 
+            color: #2d4a3e; 
+            border: 1px solid #c8dcc8;
+        }
+        .tag.type-bug { 
+            background: #fdeee6; 
+            color: #8b2635; 
+            border: 1px solid #e6a0a0;
+        }
+        .tag.type-ops { 
+            background: #e6f2f7; 
+            color: #1a4a5c; 
+            border: 1px solid #a0c8dc;
+        }
+
+        .tag.priority-High { 
+            background: #fdeee6; 
+            color: #8b2635; 
+            border: 1px solid #e6a0a0;
+        }
+        .tag.priority-Med { 
+            background: #fdf2e6; 
+            color: #8b5a2b; 
+            border: 1px solid #e6c8a0;
+        }
+        .tag.priority-Low { 
+            background: #f0f7f0; 
+            color: #2d4a3e; 
+            border: 1px solid #c8dcc8;
+        }
+
+        .ticket-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid #f0f7f0;
+            font-size: 0.9rem;
+            color: #5a6c57;
+        }
+
+        .assignee {
+            background: #e8f0e8;
+            color: #2d4a3e;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .loading {
+            text-align: center;
+            color: #5a6c57;
+            padding: 60px;
+            font-size: 1.1rem;
+        }
+
+        .status-message {
+            margin-top: 12px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-message.error {
+            color: #c44536;
+        }
+
+        .status-message.success {
+            color: #4a7c59;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(45, 74, 62, 0.4);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(45, 74, 62, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f0f7f0;
+        }
+
+        .modal-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #2d4a3e;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #5a6c57;
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .close-btn:hover {
+            background: #f0f7f0;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #2d4a3e;
+            font-size: 0.95rem;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e8f0e8;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #4a7c59;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+            line-height: 1.5;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid #f0f7f0;
+        }
+
+        .btn-secondary {
+            background: #e8f0e8;
+            color: #2d4a3e;
+        }
+
+        .btn-secondary:hover {
+            background: #d4e6d4;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background: #c44536;
+        }
+
+        .btn-delete:hover {
+            background: #a63529;
+        }
+
+        .columns-todo { 
+            border-top: 4px solid #8d6e63; 
+        }
+        .columns-progress { 
+            border-top: 4px solid #4a7c59; 
+        }
+        .columns-blocked { 
+            border-top: 4px solid #ff8a65; 
+        }
+        .columns-review { 
+            border-top: 4px solid #42a5f5; 
+        }
+        .columns-done { 
+            border-top: 4px solid #66bb6a; 
+        }
+        .columns-deleted { 
+            border-top: 4px solid #a0a0a0; 
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎣 Fly Fishing Tracker</h1>
+        <p>Simple ticket management</p>
+    </div>
+
+    <div class="controls">
+        <input type="password" id="apiKey" class="api-key-input" placeholder="Enter your API key (corbin or brendon)">
+        <div class="controls-buttons">
+            <button class="btn" onclick="authenticate()">Connect</button>
+            <button class="btn" onclick="loadTickets()">Refresh</button>
+            <button class="btn new-ticket" onclick="showNewTicketModal()">+ New Ticket</button>
+        </div>
+        <div id="authStatus" class="status-message"></div>
+    </div>
+
+    <div id="kanbanBoard" class="board">
+        <div class="loading">Enter API key to load tickets</div>
+    </div>
+
+    <!-- Edit Ticket Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Edit Ticket</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="editForm">
+                <div class="form-group">
+                    <label>Title</label>
+                    <input type="text" id="editTitle" required>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="editDescription"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="editType">
+                        <option value="customer">Customer</option>
+                        <option value="product">Product</option>
+                        <option value="bug">Bug</option>
+                        <option value="ops">Operations</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select id="editPriority">
+                        <option value="Low">Low</option>
+                        <option value="Med">Medium</option>
+                        <option value="High">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Assignee</label>
+                    <input type="text" id="editAssignee" placeholder="Enter assignee name">
+                </div>
+                <div class="form-group">
+                    <label>Labels (comma separated)</label>
+                    <input type="text" id="editLabels" placeholder="validation, outreach, documentation">
+                </div>
+                <div class="form-group">
+                    <label>Add Comment</label>
+                    <textarea id="newComment" placeholder="Add a comment..."></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="button" class="btn btn-delete" onclick="deleteTicket()" id="deleteBtn">🗑️ Delete</button>
+                    <button type="submit" class="btn">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let apiKey = '';
+        let tickets = [];
+        let currentEditingTicket = null;
+
+        const STATUSES = ['Backlog', 'In_Progress', 'Blocked', 'Review', 'Done', 'Closed', 'Deleted'];
+        
+        // Friendly status labels
+        const STATUS_LABELS = {
+            'Backlog': 'To Do',
+            'In_Progress': 'In Progress',
+            'Blocked': 'Blocked',
+            'Review': 'Review',
+            'Done': 'Done',
+            'Closed': 'Closed',
+            'Deleted': 'Trash'
+        };
+
+        function authenticate() {
+            apiKey = document.getElementById('apiKey').value;
+            if (!apiKey) {
+                showMessage('Please enter an API key', 'error');
+                return;
+            }
+            loadTickets();
+        }
+
+        async function loadTickets() {
+            if (!apiKey) {
+                showMessage('Please enter an API key first', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch('/tickets', {
+                    headers: {
+                        'x-api-key': apiKey,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                tickets = data.tickets;
+                renderKanbanBoard();
+                showMessage('Tickets loaded successfully', 'success');
+            } catch (error) {
+                console.error('Error loading tickets:', error);
+                showMessage(`Failed to load tickets: ${error.message}`, 'error');
+            }
+        }
+
+        function renderKanbanBoard() {
+            const board = document.getElementById('kanbanBoard');
+            board.innerHTML = '';
+
+            STATUSES.forEach(status => {
+                const statusTickets = tickets.filter(t => t.status === status);
+                if (statusTickets.length > 0 || ['Backlog', 'In_Progress', 'Done'].includes(status)) {
+                    const column = createColumn(status, statusTickets);
+                    board.appendChild(column);
+                }
+            });
+        }
+
+        function createColumn(status, tickets) {
+            const column = document.createElement('div');
+            column.className = `column columns-${status.toLowerCase().replace('_', '-')}`;
+            
+            let headerButtons = '';
+            if (status === 'Backlog') {
+                headerButtons = '<button class="add-btn" onclick="showNewTicketModal()">+ Add</button>';
+            } else if (status === 'Deleted' && tickets.length > 0) {
+                headerButtons = '<button class="add-btn delete-btn" onclick="emptyTrash()">🗑️ Empty</button>';
+            }
+            
+            column.innerHTML = `
+                <div class="column-header">
+                    <h3 class="column-title">${STATUS_LABELS[status]}</h3>
+                    <div>
+                        <span class="column-count">${tickets.length}</span>
+                        ${headerButtons}
+                    </div>
+                </div>
+                <div class="drop-zone" ondrop="handleDrop(event, '${status}')" ondragover="handleDragOver(event)"></div>
+            `;
+
+            const dropZone = column.querySelector('.drop-zone');
+
+            tickets.forEach(ticket => {
+                const ticketEl = createTicketElement(ticket);
+                dropZone.appendChild(ticketEl);
+            });
+
+            return column;
+        }
+
+        function createTicketElement(ticket) {
+            const ticketEl = document.createElement('div');
+            ticketEl.className = 'ticket';
+            ticketEl.draggable = true;
+            ticketEl.dataset.ticketId = ticket.id;
+
+            const truncatedDescription = ticket.description.length > 120 
+                ? ticket.description.substring(0, 120) + '...'
+                : ticket.description;
+
+            ticketEl.innerHTML = `
+                <div class="ticket-title">${ticket.title}</div>
+                <div class="ticket-description">${truncatedDescription}</div>
+                <div class="ticket-meta">
+                    <span class="tag type-${ticket.type}">${ticket.type}</span>
+                    <span class="tag priority-${ticket.priority}">${ticket.priority}</span>
+                    ${ticket.labels.slice(0, 3).map(label => `<span class="tag">${label}</span>`).join('')}
+                    ${ticket.labels.length > 3 ? `<span class="tag">+${ticket.labels.length - 3}</span>` : ''}
+                </div>
+                <div class="ticket-footer">
+                    <span class="assignee">${ticket.assignee || 'Unassigned'}</span>
+                    <span>${new Date(ticket.created_at).toLocaleDateString()}</span>
+                </div>
+            `;
+
+            ticketEl.addEventListener('dragstart', handleDragStart);
+            ticketEl.addEventListener('dragend', handleDragEnd);
+            ticketEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                openEditModal(ticket);
+            });
+
+            return ticketEl;
+        }
+
+        function openEditModal(ticket) {
+            currentEditingTicket = ticket;
+            document.getElementById('editTitle').value = ticket.title;
+            document.getElementById('editDescription').value = ticket.description;
+            document.getElementById('editType').value = ticket.type;
+            document.getElementById('editPriority').value = ticket.priority;
+            document.getElementById('editAssignee').value = ticket.assignee || '';
+            document.getElementById('editLabels').value = ticket.labels.join(', ');
+            document.getElementById('newComment').value = '';
+            document.getElementById('deleteBtn').style.display = 'inline-block';
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function showNewTicketModal() {
+            if (!apiKey) {
+                showMessage('Please connect first', 'error');
+                return;
+            }
+            currentEditingTicket = null;
+            document.getElementById('editTitle').value = '';
+            document.getElementById('editDescription').value = '';
+            document.getElementById('editType').value = 'customer';
+            document.getElementById('editPriority').value = 'Med';
+            document.getElementById('editAssignee').value = '';
+            document.getElementById('editLabels').value = '';
+            document.getElementById('newComment').value = '';
+            document.querySelector('.modal-title').textContent = 'Create New Ticket';
+            document.getElementById('deleteBtn').style.display = 'none';
+            document.getElementById('editModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.remove('active');
+            document.querySelector('.modal-title').textContent = 'Edit Ticket';
+            document.getElementById('deleteBtn').style.display = 'inline-block';
+            currentEditingTicket = null;
+        }
+
+        async function deleteTicket() {
+            if (!currentEditingTicket) return;
+            
+            const confirmDelete = confirm(`Are you sure you want to delete "${currentEditingTicket.title}"? This will move it to the trash.`);
+            if (!confirmDelete) return;
+
+            try {
+                const response = await fetch(`/tickets/${currentEditingTicket.id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'x-api-key': apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'Deleted' })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                closeModal();
+                loadTickets();
+                showMessage('Ticket moved to trash', 'success');
+            } catch (error) {
+                console.error('Error deleting ticket:', error);
+                showMessage(`Failed to delete ticket: ${error.message}`, 'error');
+            }
+        }
+
+        document.getElementById('editForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                title: document.getElementById('editTitle').value,
+                description: document.getElementById('editDescription').value,
+                type: document.getElementById('editType').value,
+                priority: document.getElementById('editPriority').value,
+                assignee: document.getElementById('editAssignee').value || null,
+                labels: document.getElementById('editLabels').value
+                    .split(',')
+                    .map(l => l.trim())
+                    .filter(l => l)
+            };
+
+            const comment = document.getElementById('newComment').value.trim();
+
+            try {
+                let response;
+                if (currentEditingTicket) {
+                    response = await fetch(`/tickets/${currentEditingTicket.id}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'x-api-key': apiKey,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                } else {
+                    response = await fetch('/tickets', {
+                        method: 'POST',
+                        headers: {
+                            'x-api-key': apiKey,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    });
+                }
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                if (comment && currentEditingTicket) {
+                    await fetch(`/tickets/${currentEditingTicket.id}/comments`, {
+                        method: 'POST',
+                        headers: {
+                            'x-api-key': apiKey,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ body: comment })
+                    });
+                }
+
+                closeModal();
+                loadTickets();
+                showMessage(currentEditingTicket ? 'Ticket updated successfully' : 'Ticket created successfully', 'success');
+            } catch (error) {
+                console.error('Error saving ticket:', error);
+                showMessage(`Failed to save ticket: ${error.message}`, 'error');
+            }
+        });
+
+        async function emptyTrash() {
+            const confirmEmpty = confirm('Are you sure you want to permanently delete all tickets in the trash? This cannot be undone.');
+            if (!confirmEmpty) return;
+
+            try {
+                const response = await fetch('/tickets', {
+                    method: 'DELETE',
+                    headers: {
+                        'x-api-key': apiKey,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const result = await response.json();
+                loadTickets();
+                showMessage(result.message, 'success');
+            } catch (error) {
+                console.error('Error emptying trash:', error);
+                showMessage(`Failed to empty trash: ${error.message}`, 'error');
+            }
+        }
+
+        let draggedTicket = null;
+
+        function handleDragStart(e) {
+            draggedTicket = e.target;
+            e.target.classList.add('dragging');
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+            draggedTicket = null;
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.target.classList.add('drag-over');
+        }
+
+        async function handleDrop(e, newStatus) {
+            e.preventDefault();
+            e.target.classList.remove('drag-over');
+
+            if (!draggedTicket) return;
+
+            const ticketId = draggedTicket.dataset.ticketId;
+            const ticket = tickets.find(t => t.id === ticketId);
+
+            if (ticket.status === newStatus) return;
+
+            try {
+                const response = await fetch(`/tickets/${ticketId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'x-api-key': apiKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: newStatus })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.text();
+                    throw new Error(`${response.status}: ${errorData}`);
+                }
+
+                const updatedTicket = await response.json();
+                const ticketIndex = tickets.findIndex(t => t.id === ticketId);
+                tickets[ticketIndex] = updatedTicket;
+                
+                renderKanbanBoard();
+                showMessage(`Ticket moved to ${STATUS_LABELS[newStatus]}`, 'success');
+            } catch (error) {
+                console.error('Error updating ticket:', error);
+                showMessage(`Failed to update ticket: ${error.message}`, 'error');
+            }
+        }
+
+        function showMessage(message, type) {
+            const statusEl = document.getElementById('authStatus');
+            statusEl.textContent = message;
+            statusEl.className = `status-message ${type}`;
+            setTimeout(() => {
+                statusEl.textContent = '';
+                statusEl.className = 'status-message';
+            }, 3000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('editModal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('editModal')) {
+                closeModal();
+            }
+        });
+
+        // Escape key to close modal
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('dragover', (e) => {
+            const dropZones = document.querySelectorAll('.drop-zone');
+            dropZones.forEach(zone => {
+                if (!zone.contains(e.target)) {
+                    zone.classList.remove('drag-over');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
